@@ -18,39 +18,9 @@ final class TuiEditorConfiguration implements TuiEditorConfigurationInterface
     private $toHtml;
 
     /**
-     * @var boolean
-     */
-    private $jquery;
-
-    /**
      * @var string
      */
     private $basePath;
-
-    /**
-     * @var string
-     */
-    private $editorJsPath;
-
-    /**
-     * @var string
-     */
-    private $viewerJsPath;
-
-    /**
-     * @var string
-     */
-    private $editorCssPath;
-
-    /**
-     * @var string
-     */
-    private $editorContentsCssPath;
-
-    /**
-     * @var string
-     */
-    private $jqueryPath;
 
     /**
      * @var string|null
@@ -65,12 +35,32 @@ final class TuiEditorConfiguration implements TuiEditorConfigurationInterface
     /**
      * @var array
      */
+    private $jquery;
+
+    /**
+     * @var array
+     */
+    private $editor;
+
+    /**
+     * @var array
+     */
+    private $viewer;
+
+    /**
+     * @var array
+     */
     private $extensions;
 
     /**
      * @var array
      */
     private $dependencies;
+
+    /**
+     * @var string
+     */
+    private $assetRepository;
 
     public function __construct(array $config)
     {
@@ -79,17 +69,15 @@ final class TuiEditorConfiguration implements TuiEditorConfigurationInterface
         }
 
         $this->enable = $config['enable'];
-        $this->jquery = $config['jquery'];
         $this->basePath = $config['base_path'];
-        $this->editorJsPath = $config['editor_js_path'];
-        $this->viewerJsPath = $config['viewer_js_path'];
-        $this->editorCssPath = $config['editor_css_path'];
-        $this->editorContentsCssPath = $config['editor_contents_css_path'];
-        $this->jqueryPath = $config['jquery_path'];
         $this->defaultConfig = $config['default_config'];
         $this->configs = $config['configs'];
+        $this->jquery = $config['jquery'];
+        $this->editor = $config['editor'];
+        $this->viewer = $config['viewer'];
         $this->extensions = $config['extensions'];
         $this->dependencies = $config['dependencies'];
+        $this->assetRepository = $config['asset_repository'];
 
     }
 
@@ -121,40 +109,9 @@ final class TuiEditorConfiguration implements TuiEditorConfigurationInterface
         return $this->toHtml;
     }
 
-    public function isJquery(): bool
-    {
-        return $this->jquery;
-    }
-
     public function getBasePath(): string
     {
         return $this->basePath;
-    }
-
-    public function getEditorJsPath(): string
-    {
-        return $this->editorJsPath;
-    }
-
-    public function getViewerJsPath(): string
-    {
-        return $this->viewerJsPath;
-    }
-
-    public function getEditorCssPath(): string
-    {
-        return $this->editorCssPath;
-    }
-
-    public function getEditorContentsCssPath(): string
-    {
-        return $this->editorContentsCssPath;
-    }
-
-
-    public function getJqueryPath(): string
-    {
-        return $this->jqueryPath;
     }
 
     public function getDefaultConfig(): ?string
@@ -167,6 +124,21 @@ final class TuiEditorConfiguration implements TuiEditorConfigurationInterface
         return $this->configs;
     }
 
+    public function getJquery(): array
+    {
+        return $this->jquery;
+    }
+
+    public function getEditor(): array
+    {
+        return $this->editor;
+    }
+
+    public function getViewer(): array
+    {
+        return $this->viewer;
+    }
+
     public function getExtensions(): array
     {
         return $this->extensions;
@@ -175,6 +147,11 @@ final class TuiEditorConfiguration implements TuiEditorConfigurationInterface
     public function getDependencies(): array
     {
         return $this->dependencies;
+    }
+
+    public function getAssetRepository(): string
+    {
+        return $this->assetRepository;
     }
 
     public function getConfig(string $name): array

@@ -79,29 +79,152 @@ You can add a config file in `config/packages` folder.（Just a simple config, B
 ```yaml
 #config/packages/teebb_tuieditor.yaml
 teebb_tui_editor:
-    #enable: true                           # Whether to enable tui.editor.
-    #jquery: true                           # Whether to enable jquery in dependencies.
-    #jquery_path: ~                         # Custom jquery path.
-    #editor_js_path: ~                      # Custom tui.editor js path.
-    # ...                                   # more config options, you can see: bin/console debug:config teebb_tui_editor 
-    
-    default_config: basic_config
+    #enable: true                                           # Whether to enable tui.editor.
+    #jquery:
+        #enable: false                                      # Whether to enable jquery.
+        #js_paths:                                          #  Custom jquery path.
+            #- /bundles/teebbtuieditor/tui.editor-bundles/js/jquery.min.js
+    #asset_repository: 'teebbstudios/tui.editor-bundles'    # Public assets installer repository
+    # ...                                                   # more config options, you can see: bin/console debug:config teebb_tui_editor 
 
+    #editor:
+        #js_paths:
+            #- /bundles/teebbtuieditor/tui.editor-bundles/js/toast-ui-editor-bundle.js
+        #css_paths:
+            #- /bundles/teebbtuieditor/tui.editor-bundles/css/toastui-editor.css
+        #options:
+            #height: 'auto'                                 # Editor's height style value. Height is applied as border-box ex) '300px', '100%', 'auto'
+            #initial_edit_type: 'wysiwyg'                   # Initial editor type (markdown, wysiwyg)
+            #preview_style: 'vertical'                      # Markdown editor's preview style (tab, vertical)
+            #theme: 'dark'                                  # override editor color scheme with dark theme
+            #toolbar_items:
+                #- ['heading', 'bold', 'italic', 'strike']
+                #- ['hr', 'quote']
+                #- ['ul', 'ol', 'task', 'indent', 'outdent']
+                #- ['table', 'image', 'link']
+                #- ['code', 'codeblock']
+    #viewer:
+        #js_paths:
+            #- /bundles/teebbtuieditor/tui.editor-bundles/js/toast-ui-viewer-bundle.js
+        #css_paths:
+            #- /bundles/teebbtuieditor/tui.editor-bundles/css/toastui-editor-viewer.css
+        #options:
+            #height: 'auto'                                 # Viewer's height style value. Height is applied as border-box ex) '300px', '100%', 'auto'
+    #extensions:                                            # extensions must defined as array of plugin_name variable or [plugin_name, [plugin_options]]
+        #chart:                                             # chart custom options
+            #js_paths:
+                #- /bundles/teebbtuieditor/tui.editor-bundles/js/toast-ui-chart-bundle.js
+            #css_paths:
+                #- /bundles/teebbtuieditor/tui.editor-bundles/css/toastui-chart.min.css
+            #options:
+                #width: 'auto'                              # number|string	'auto'	Default width value
+                #height: 'auto'                             # number|string	'auto'	Default height value
+                #minWidth: 0                                # number	0	Minimum width value
+                #maxWidth: 0                                # number	0	Minimum height value
+                #minHeight: Infinity                        # number    Infinity	Maximum width value
+                #maxHeight: Infinity                        # number	Infinity	Maximum height value
+        #codeSyntaxHighlight:
+            #js_paths:
+                #- /bundles/teebbtuieditor/tui.editor-bundles/js/toast-ui-code-syntax-highlight-bundle.js
+            #css_paths:
+                #- /bundles/teebbtuieditor/tui.editor-bundles/css/toastui-editor-plugin-code-syntax-highlight.css
+        #colorSyntax:                                       # colorSyntax custom options
+            #js_paths:
+                #- /bundles/teebbtuieditor/tui.editor-bundles/js/toast-ui-color-syntax-bundle.js
+            #css_paths:
+                #- /bundles/teebbtuieditor/tui.editor-bundles/css/toastui-editor-plugin-color-syntax.css
+                #- /bundles/teebbtuieditor/tui.editor-bundles/css/tui-color-picker.css
+            #options:
+                #preset: ['#181818', '#292929']         # [required] preset	Array.<string>		Preset for color palette
+        #tableMergedCell:
+            #js_paths:
+                #- /bundles/teebbtuieditor/tui.editor-bundles/js/toast-ui-table-merged-cell-bundle.js
+            #css_paths:
+                #- /bundles/teebbtuieditor/tui.editor-bundles/css/toastui-editor-plugin-table-merged-cell.css
+        #uml:                                               # uml custom options
+            #js_paths:
+                #- /bundles/teebbtuieditor/tui.editor-bundles/js/toast-ui-uml-bundle.js
+            #options:
+                #rendererURL: ~                             # [required]string	'http://www.plantuml.com/plantuml/png/'	URL of plant uml renderer
+    #dependencies:                                          # You may add any dependancy that you need here
+        #editor_dark_theme:
+            #css_paths:
+                #- /bundles/teebbtuieditor/tui.editor-bundles/css/toastui-editor-dark.css
+
+    default_config: basic_config
     configs:
         basic_config:
-            to_html: false                  # Save to database use html syntax?
-            #previewStyle: 'vertical'       # Markdown editor's preview style (tab, vertical)
-            #height: '400px'                # Editor's height style value. Height is applied as border-box ex) '300px', '100%', 'auto'
-            #initialEditType: 'markdown'    # Initial editor type (markdown, wysiwyg)
-            exts:                           # exts must defined as array
-                - scrollSync
-                - colorSyntax
-                - uml
-                - chart
-                - mark
-                - table
+            to_html: false                                  # Save to database use html syntax?
+            #editor:
+                #js_paths:
+                    - /bundles/teebbtuieditor/tui.editor-bundles/js/toast-ui-editor-bundle.js
+                #css_paths:
+                    #- /bundles/teebbtuieditor/tui.editor-bundles/css/toastui-editor.css
+                #options:
+                    #height: 'auto'                             # Editor's height style value. Height is applied as border-box ex) '300px', '100%', 'auto'
+                    #initial_edit_type: 'wysiwyg'               # Initial editor type (markdown, wysiwyg)
+                    #preview_style: 'vertical'                  # Markdown editor's preview style (tab, vertical)
+                    #theme: 'dark'                              # override editor color scheme with dark theme
+                    #toolbar_items:
+                        #- ['heading', 'bold', 'italic', 'strike']
+                        #- ['hr', 'quote']
+                        #- ['ul', 'ol', 'task', 'indent', 'outdent']
+                        #- ['table', 'image', 'link']
+                        #- ['code', 'codeblock']
+            #viewer:
+                #js_paths:
+                    #- /bundles/teebbtuieditor/tui.editor-bundles/js/toast-ui-viewer-bundle.js
+                #css_paths:
+                    #- /bundles/teebbtuieditor/tui.editor-bundles/css/toastui-editor-viewer.css
+                #options:
+                    #height: 'auto'                             # Viewer's height style value. Height is applied as border-box ex) '300px', '100%', 'auto'
+            extensions:                                            # extensions must defined as array of plugin_name variable or [plugin_name, [plugin_options]]
+                chart:                                             # chart custom options
+                    #js_paths:
+                        #- /bundles/teebbtuieditor/tui.editor-bundles/js/toast-ui-chart-bundle.js
+                    #css_paths:
+                        #- /bundles/teebbtuieditor/tui.editor-bundles/css/toastui-chart.min.css
+                    #options:
+                        #width: 'auto'                              # number|string	'auto'	Default width value
+                        #height: 'auto'                             # number|string	'auto'	Default height value
+                        #minWidth: 0                                # number	0	Minimum width value
+                        #maxWidth: 0                                # number	0	Minimum height value
+                        #minHeight: Infinity                        # number    Infinity	Maximum width value
+                        #maxHeight: Infinity                        # number	Infinity	Maximum height value
+                codeSyntaxHighlight:
+                    #js_paths:
+                        #- /bundles/teebbtuieditor/tui.editor-bundles/js/toast-ui-code-syntax-highlight-bundle.js
+                    #css_paths:
+                        #- /bundles/teebbtuieditor/tui.editor-bundles/css/toastui-editor-plugin-code-syntax-highlight.css
+                colorSyntax:                                       # colorSyntax custom options
+                    #js_paths:
+                        #- /bundles/teebbtuieditor/tui.editor-bundles/js/toast-ui-color-syntax-bundle.js
+                    #css_paths:
+                        #- /bundles/teebbtuieditor/tui.editor-bundles/css/toastui-editor-plugin-color-syntax.css
+                        #- /bundles/teebbtuieditor/tui.editor-bundles/css/tui-color-picker.css
+                    #options:
+                        #preset: ['#181818', '#292929']         # [required] preset	Array.<string>		Preset for color palette
+                tableMergedCell:
+                    #js_paths:
+                        #- /bundles/teebbtuieditor/tui.editor-bundles/js/toast-ui-table-merged-cell-bundle.js
+                    #css_paths:
+                        #- /bundles/teebbtuieditor/tui.editor-bundles/css/toastui-editor-plugin-table-merged-cell.css
+                uml:                                               # uml custom options
+                    #js_paths:
+                        #- /bundles/teebbtuieditor/tui.editor-bundles/js/toast-ui-uml-bundle.js
+                    #options:
+                        #rendererURL: ~                             # [required]string	'http://www.plantuml.com/plantuml/png/'	URL of plant uml renderer
+            #dependencies:                                          # You may add any dependancy that you need here
+                #editor_dark_theme:                                 # Must include if using 'dark' theme
+                    #css_paths:
+                        #- /bundles/teebbtuieditor/tui.editor-bundles/css/toastui-editor-dark.css
+
 
 ```
+
+> [!CAUTION]
+> asset_repository config is the GitHub repository that will be used for the `php bin/console tuieditor:install` command, the script will look for the latest release and download all files into the TeebbTuiEditorBundle `src/Resources/public` folder. Use only trusted repository for this bundle.
+
 You can config tui.editor language. 
 ```yaml
 #config/services.yaml
@@ -111,7 +234,6 @@ parameters:
 
 ```
 
-
 ### Step 5: Use the Bundle
 
 Add the tui.editor dependencies in your page top. For example:
@@ -119,25 +241,18 @@ Add the tui.editor dependencies in your page top. For example:
 ```twig
 {{ tuieditor_dependencies() }}
 ```
+
 This will add the tui.editor dependencies JS and CSS libs like:
 
 ```html
-
-<script src="/bundles/teebbtuieditor/tui.editor-bundles/lib/jquery/dist/jquery.min.js"></script>
-<script src="/bundles/teebbtuieditor/tui.editor-bundles/lib/markdown-it/dist/markdown-it.min.js"></script>
-<script src="/bundles/teebbtuieditor/tui.editor-bundles/lib/tui-code-snippet/dist/tui-code-snippet.min.js"></script>
-<script src="/bundles/teebbtuieditor/tui.editor-bundles/lib/codemirror/lib/codemirror.js"></script>
-<script src="/bundles/teebbtuieditor/tui.editor-bundles/lib/highlight/highlight.pack.js"></script>
-<script src="/bundles/teebbtuieditor/tui.editor-bundles/lib/squire-rte/build/squire-raw.js"></script>
-<script src="/bundles/teebbtuieditor/tui.editor-bundles/lib/to-mark/dist/to-mark.min.js"></script>
-<link rel="stylesheet" href="/bundles/teebbtuieditor/tui.editor-bundles/lib/codemirror/lib/codemirror.css">
-<link rel="stylesheet" href="/bundles/teebbtuieditor/tui.editor-bundles/lib/highlight/styles/github.css">
-
+<link rel="stylesheet" href="/bundles/teebbtuieditor/tui.editor-bundles/css/toastui-editor-dark.css">
 ```
 
 Second, use the `TuiEditorType` in your form field:
 
 ```php
+use Teebb\TuiEditorBundle\Form\Type\TuiEditorType;
+
 class ArticleType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options)

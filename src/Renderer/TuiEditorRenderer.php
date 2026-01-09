@@ -66,159 +66,123 @@ final class TuiEditorRenderer implements TuiEditorRendererInterface
         $this->locale = $locale;
     }
 
-    public function renderBasePath(string $basePath): string
+    public function renderScriptBlock(string $path): string
     {
-        return $this->fixPath($basePath);
+        return sprintf('<script src="%s"></script>', $this->fixPath($path));
     }
 
-    public function renderEditorJsPath(string $editorJsPath = null): string
+    public function renderStyleBlock(string $path): string
     {
-        if ($editorJsPath === null) {
-            return $this->fixPath($this->options['editor_js_path']);
-        }
-        return $this->fixPath($editorJsPath);
+        return sprintf('<link rel="stylesheet" href="%s" />', $this->fixPath($path));
     }
 
-    public function renderJqueryPath(string $jqueryPath = null): string
-    {
-        if ($jqueryPath === null) {
-            return $this->fixPath($this->options['jquery_path']);
+    private function retrieveJsPathToHtml(?array $paths) {
+        $html = '';
+        if ($paths && is_array($paths)) {
+            foreach ($paths as $path) {
+                if ($path) {
+                    $html .= $this->renderScriptBlock($path);
+                }
+            }
         }
-        return $this->fixPath($jqueryPath);
+        return $html;
     }
 
-    public function renderEditorCssPath(string $editorCssPath = null): string
-    {
-        if ($editorCssPath === null) {
-            return $this->fixPath($this->options['editor_css_path']);
+    private function retrieveCssPathToHtml(?array $paths) {
+        $html = '';
+        if ($paths && is_array($paths)) {
+            foreach ($paths as $path) {
+                if ($path) {
+                    $html .= $this->renderStyleBlock($path);
+                }
+            }
         }
-        return $this->fixPath($editorCssPath);
-    }
-
-    public function renderEditorContentsCssPath(string $editorContentsCssPath = null): string
-    {
-        if ($editorContentsCssPath === null) {
-            return $this->fixPath($this->options['editor_contents_css_path']);
-        }
-        return $this->fixPath($editorContentsCssPath);
+        return $html;
     }
 
     public function renderDependencies(array $dependencies = null): string
     {
-        if ($dependencies === null) {
-            $dependencies = $this->options['dependencies'];
-        }
+        $dependencies = $this->getOption(null, 'dependencies', $dependencies, $this->options, true);
 
         $dependenciesJsHtml = "";
         $dependenciesCssHtml = "";
 
-        if ($this->options['jquery']) {
-            $dependenciesJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['jquery_path']));
-        }
-        foreach ($dependencies as $dependency) {
-            if ($dependency['js_path'] !== null) {
-                $dependenciesJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($dependency['js_path']));
+        foreach ($dependencies as $dependencyName => $dependencyConfigs) {
+            if (is_array($dependencyConfigs) && array_key_exists('js_paths',$dependencyConfigs)) {
+                $dependenciesJsHtml .= $this->retrieveJsPathToHtml($dependencyConfigs['js_paths']);
+            } else {
+                // Find default
+                $dependencyFindDefault = $this->getOptionForParent('js_paths', $dependencyName, 'dependencies', $dependencies, $this->options, true);
+                $dependenciesJsHtml .= $this->retrieveJsPathToHtml($dependencyFindDefault);
             }
-            if ($dependency['css_path'] !== null) {
-                $dependenciesCssHtml .= sprintf('<link rel="stylesheet" href="%s">', $this->fixPath($dependency['css_path']));
+            if (is_array($dependencyConfigs) && array_key_exists('css_paths',$dependencyConfigs)) {
+                $dependenciesCssHtml .= $this->retrieveCssPathToHtml($dependencyConfigs['css_paths']);
+            } else {
+                // Find default
+                $dependencyFindDefault = $this->getOptionForParent('css_paths', $dependencyName, 'dependencies', $dependencies, $this->options, true);
+                $dependenciesCssHtml .= $this->retrieveCssPathToHtml($dependencyFindDefault);
             }
         }
         return $dependenciesJsHtml . $dependenciesCssHtml;
     }
 
-    public function renderViewer(string $id, string $content, string $viewerJsPath = null): string
+    public function renderExtensions($extensions, array $excludeList = []): string
     {
-
-        if (null === $viewerJsPath) {
-            $viewerJsPath = $this->options['viewer_js_path'];
-        }
-        $extensions = $this->options['configs'][$this->options['default_config']]['exts'];
-
-        $viewerJsCode = sprintf('<script src="%s"></script>', $this->fixPath($viewerJsPath));
-        $viewerCssCode = sprintf('<link rel="stylesheet" href="%s" />', $this->fixPath($this->options['editor_contents_css_path']));
-
         $extsJsHtml = "";
         $extsCssHtml = "";
-
         if (null !== $extensions) {
-            foreach ($extensions as $extKey => $extValue) {
-                switch ($extValue) {
-                    case 'colorSyntax':
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['colorSyntax']['tui_color_picker_js_path']));
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['colorSyntax']['extColorSyntax_js_path']));
-                        $extsCssHtml .= sprintf('<link rel="stylesheet" href="%s" />', $this->fixPath($this->options['extensions']['colorSyntax']['tui_color_picker_css_path']));
-                        break;
-                    case 'uml':
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['uml']['plantuml_encoder_js_path']));
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['uml']['extUML_js_path']));
-                        break;
-                    case 'chart':
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['chart']['raphael_js_path']));
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['chart']['tui_chart_js_path']));
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['chart']['extChart_js_path']));
-                        $extsCssHtml .= sprintf('<link rel="stylesheet" href="%s" />', $this->fixPath($this->options['extensions']['chart']['tui_chart_css_path']));
-                        break;
-                    case 'table':
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['table']['extTable_js_path']));
-                        break;
+            foreach ($extensions as $extensionName => $extensionConfigs) {
+                if (in_array($extensionName, $excludeList)) continue;
+
+                if (is_array($extensionConfigs) && array_key_exists('js_paths',$extensionConfigs)) {
+                    $extsJsHtml .= $this->retrieveJsPathToHtml($extensionConfigs['js_paths']);
+                } else {
+                    // Find default
+                    $extensionFindDefault = $this->getOptionForParent('js_paths', $extensionName, 'extensions', $extensionConfigs, $this->options, true);
+                    $extsJsHtml .= $this->retrieveJsPathToHtml($extensionFindDefault);
+                }
+                if (is_array($extensionConfigs) && array_key_exists('css_paths',$extensionConfigs)) {
+                    $extsCssHtml .= $this->retrieveCssPathToHtml($extensionConfigs['css_paths']);
+                } else {
+                    // Find default
+                    $extensionFindDefault = $this->getOptionForParent('css_paths', $extensionName, 'extensions', $extensionConfigs, $this->options, true);
+                    $extsCssHtml .= $this->retrieveCssPathToHtml($extensionFindDefault);
                 }
             }
         }
-
-        $viewerJsScript = sprintf(
-            '<script class="code-js">' .
-            'var content = [%s].join("\n"); ' .
-            'var viewer_%s = new tui.Editor({' .
-            'el: document.querySelector("#%s"),' .
-            'height: "%s",' .
-            'initialValue: content,' .
-            'exts: [%s]' .
-            '});' .
-            '</script>',
-            $this->fixContentToJs($content),
-            $id,
-            $id,
-            "300px",
-            $this->fixArrayToJs($extensions, "scrollSync")
-        );
-
-        return $viewerJsCode . $viewerCssCode . $extsJsHtml . $extsCssHtml . $viewerJsScript;
+        return $extsJsHtml.$extsCssHtml;
     }
 
-    private function fixArrayToJs(array $array, ?string $exclude = null): string
+    private function fixArrayToJs(array $array, array $excludeList = []): string
     {
         if (null == $array) {
             return "";
         }
-        $jsArray = "";
-        foreach ($array as $key => $item) {
-            if ($item == $exclude) continue;
-            if ($key !== sizeof($array) - 1) {
-                $jsArray .= "'" . $item . "',";
+        $jsArray = [];
+        foreach ($array as $key=>$item) {
+            if (in_array($key, $excludeList)) continue;
+            $options = null;
+            if (is_array($item)) {
+                if (array_key_exists('options', $item)) {
+                    $options = $item['options'];
+                }
+            }
+            if ($options) {
+                array_push($jsArray, '['.$key.','.json_encode($item['options']).']');
             } else {
-                $jsArray .= "'" . $item . "'";
+                array_push($jsArray, $key);
             }
         }
 
-        return $jsArray;
+        return implode(",", $jsArray);
     }
 
-    private function fixContentToJs(string $content): string
+    private function getContentToJson(string $content): string
     {
         if (null == $content) {
-            return "";
+            $content = "";
         }
-        $rows = explode("\r\n", $content);
-
-        $jsArray = "";
-        foreach ($rows as $index => $row) {
-            if ($index !== sizeof($rows) - 1) {
-                $jsArray .= "'" . $row . "',";
-            } else {
-                $jsArray .= "'" . $row . "'";
-            }
-        }
-        return $jsArray;
+        return json_encode($content);
     }
 
     private function fixPath(string $path): string
@@ -259,69 +223,149 @@ final class TuiEditorRenderer implements TuiEditorRendererInterface
         return $this->locale;
     }
 
-    public function renderEditor(string $id, array $config, string $content = null): string
+    private function getOptionAsJson($key, $keyOption, $userPreferenceConfig, $config, $checkDefaultConfig = false): ?string
     {
-        $config = $this->fixConfigLanguage($config);
-        $extensions = $config['exts'];
+        return json_encode($this->getOption($key, $keyOption, $userPreferenceConfig, $config, $checkDefaultConfig));
+    }
 
-        $editorJsCode = sprintf('<script src="%s"></script>', $this->fixPath($this->options['editor_js_path']));
-        $editorCssCode = sprintf('<link rel="stylesheet" href="%s" />', $this->fixPath($this->options['editor_css_path']));
-        $editorContentsCssCode = sprintf('<link rel="stylesheet" href="%s" />', $this->fixPath($this->options['editor_contents_css_path']));
-
-        $extsJsHtml = "";
-        $extsCssHtml = "";
-
-        if (null !== $extensions) {
-            foreach ($extensions as $extKey => $extValue) {
-                switch ($extValue) {
-                    case 'scrollSync':
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['scrollSync']['extScrollSync_js_path']));
-                        break;
-                    case 'colorSyntax':
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['colorSyntax']['tui_color_picker_js_path']));
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['colorSyntax']['extColorSyntax_js_path']));
-                        $extsCssHtml .= sprintf('<link rel="stylesheet" href="%s" />', $this->fixPath($this->options['extensions']['colorSyntax']['tui_color_picker_css_path']));
-                        break;
-                    case 'uml':
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['uml']['plantuml_encoder_js_path']));
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['uml']['extUML_js_path']));
-                        break;
-                    case 'chart':
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['chart']['raphael_js_path']));
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['chart']['tui_chart_js_path']));
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['chart']['extChart_js_path']));
-                        $extsCssHtml .= sprintf('<link rel="stylesheet" href="%s" />', $this->fixPath($this->options['extensions']['chart']['tui_chart_css_path']));
-                        break;
-                    case 'table':
-                        $extsJsHtml .= sprintf('<script src="%s"></script>', $this->fixPath($this->options['extensions']['table']['extTable_js_path']));
-                        break;
+    private function getOption($key, $keyOption, $userPreferenceConfig, $config, $checkDefaultConfig = false)
+    {
+        if (empty($key)) {
+            if (is_array($userPreferenceConfig) && array_key_exists($keyOption, $userPreferenceConfig)) {
+                return $userPreferenceConfig[$keyOption];
+            } else {
+                if ($checkDefaultConfig) {
+                    $defaultConfig = $config['default_config'];
+                    return $this->getOption($key, $keyOption,$defaultConfig && array_key_exists($defaultConfig, $config['configs']) ? $config['configs'][$defaultConfig]: null, $config);
+                } else {
+                    return $config[$keyOption];
                 }
             }
+        } else if (is_array($userPreferenceConfig) && array_key_exists($keyOption, $userPreferenceConfig) && is_array($userPreferenceConfig[$keyOption]) && array_key_exists($key, $userPreferenceConfig[$keyOption])) {
+            return $userPreferenceConfig[$keyOption][$key];
+        } else {
+            if ($checkDefaultConfig) {
+                $defaultConfig = $config['default_config'];
+                return $this->getOption($key, $keyOption,$defaultConfig && array_key_exists($defaultConfig, $config['configs']) ? $config['configs'][$defaultConfig]: null, $config);
+            } else {
+                return $config[$keyOption][$key];
+            }
+        }
+    }
+
+    private function getOptionForParentAsJson($key, $keyOption, $keyParent, $userPreferenceConfig, $config, $checkDefaultConfig = false): ?string
+    {
+        return json_encode($this->getOptionForParent($key, $keyOption, $keyParent, $userPreferenceConfig, $config, $checkDefaultConfig));
+    }
+
+    private function getOptionForParent($key, $keyOption, $keyParent, $userPreferenceConfig, $config, $checkDefaultConfig = false)
+    {
+        if (empty($key)) {
+            if (is_array($userPreferenceConfig) && array_key_exists($keyOption, $userPreferenceConfig)) {
+                return $userPreferenceConfig[$keyOption];
+            } else {
+                if ($checkDefaultConfig) {
+                    $defaultConfig = $config['default_config'];
+                    return $this->getOption($key, $keyOption,$defaultConfig && array_key_exists($defaultConfig, $config['configs']) ? $config['configs'][$defaultConfig][$keyParent]: null, $config[$keyParent]);
+                } else {
+                    return $config[$keyParent][$keyOption];
+                }
+            }
+        } else if (is_array($userPreferenceConfig) && array_key_exists($keyOption, $userPreferenceConfig) && is_array($userPreferenceConfig[$keyOption]) && array_key_exists($key, $userPreferenceConfig[$keyOption])) {
+            return $userPreferenceConfig[$keyOption][$key];
+        } else {
+            if ($checkDefaultConfig) {
+                $defaultConfig = $config['default_config'];
+                return $this->getOption($key, $keyOption,$defaultConfig && array_key_exists($defaultConfig, $config['configs']) ? $config['configs'][$defaultConfig][$keyParent]: null, $config[$keyParent]);
+            } else {
+                return $config[$keyParent][$keyOption][$key];
+            }
+        }
+    }
+
+    public function renderEditor(string $id, array $config, string $content = null, ?array $formConfig): string
+    {
+        $config = $this->fixConfigLanguage($config);
+        $jqueryEnable = $this->getOption('enable', 'jquery', $formConfig, $this->options, true);
+        $jqueryJsCode = '';
+        if ($jqueryEnable) {
+            $jqueryJsPaths = $this->getOption('js_paths', 'jquery', $formConfig, $this->options, true);
+            $jqueryJsCode = $this->retrieveJsPathToHtml($jqueryJsPaths);
         }
 
+        $extensions = $this->getOption(null, 'extensions', $config, $this->options, true);
+        $extensionsnHtml = $this->renderExtensions($extensions);
+
         $editorJsScript = sprintf(
-            '<script class="code-js">' .
-            'var content = [%s].join("\n");' .
-            'var %s = new tui.Editor({' .
-            'el: document.querySelector("#%s"),' .
-            'initialEditType: "%s",' .
-            'previewStyle: "%s",' .
-            'height: "%s",' .
-            'language: "%s",' .
-            'initialValue: content,' .
-            'exts: [%s]' .
-            '});' .
-            '</script>',
-            $this->fixContentToJs($content),
+            '<script class="code-js">
+                var content = %s;
+                const %s = new Editor({
+                    el: document.querySelector("#%s"),
+                    initialEditType: %s,
+                    previewStyle: %s,
+                    height: %s,
+                    language: "%s",
+                    initialValue: content,
+                    plugins: [%s],
+                    theme: %s,
+                    toolbarItems: %s
+                });
+            </script>',
+            $this->getContentToJson($content),
             $id,
             $id,
-            array_key_exists('initialEditType', $config) ? $config['initialEditType'] : "markdown",
-            array_key_exists('previewStyle', $config) ? $config['previewStyle'] : "vertical",
-            array_key_exists('height', $config) ? $config['height'] : "300px",
+            $this->getOptionForParentAsJson('initial_edit_type', 'options', 'editor', $formConfig, $this->options, true),
+            $this->getOptionForParentAsJson('preview_style', 'options', 'editor', $formConfig, $this->options, true),
+            $this->getOptionForParentAsJson('height', 'options', 'editor', $formConfig, $this->options, true),
             array_key_exists('language', $config) ? $config['language'] : $config['locale'],
-            $this->fixArrayToJs($extensions)
+            $this->fixArrayToJs($extensions),
+            $this->getOptionForParentAsJson('theme', 'options', 'editor', $formConfig, $this->options, true),
+            $this->getOptionForParentAsJson('toolbar_items', 'options', 'editor', $formConfig, $this->options, true)
         );
 
-        return $editorJsCode . $editorCssCode . $editorContentsCssCode . $extsJsHtml . $extsCssHtml . $editorJsScript;
+        $editorJsPaths = $this->getOption('js_paths', 'editor', $formConfig, $this->options, true);
+        $editorJsCode = $this->retrieveJsPathToHtml($editorJsPaths);
+
+        $editorCssPaths = $this->getOption('css_paths', 'editor', $formConfig, $this->options, true);
+        $editorCssCode = $this->retrieveCssPathToHtml($editorCssPaths);
+
+        return $extensionsnHtml . $jqueryJsCode . $editorJsCode . $editorCssCode . $editorJsScript;
+    }
+
+    public function renderViewer(string $id, string $content, ?array $formConfig = null): string
+    {
+        $jqueryEnable = $this->getOption('enable', 'jquery', $formConfig, $this->options, true);
+        $jqueryJsCode = '';
+        if ($jqueryEnable) {
+            $jqueryJsPaths = $this->getOption('js_paths', 'jquery', $formConfig, $this->options, true);
+            $jqueryJsCode = $this->retrieveJsPathToHtml($jqueryJsPaths);
+        }
+        $extensions = $this->getOption(null, 'extensions', $formConfig, $this->options, true);
+        $extensionsnHtml = $this->renderExtensions($extensions, ["uml", "colorSyntax"]);
+
+        $viewerJsScript = sprintf(
+            '<script class="code-js">
+                var content = %s;
+                const viewer_%s = new Viewer({
+                    el: document.querySelector("#%s"),
+                    height: %s,
+                    initialValue: content,
+                    plugins: [%s]
+                });
+            </script>',
+            $this->getContentToJson($content),
+            $id,
+            $id,
+            $this->getOptionForParentAsJson('height', 'options', 'viewer', $formConfig, $this->options, true),
+            $this->fixArrayToJs($extensions, ["uml", "colorSyntax"])
+        );
+
+        $viewerJsPaths = $this->getOption('js_paths', 'viewer', $formConfig, $this->options, true);
+        $viewerJsCode = $this->retrieveJsPathToHtml($viewerJsPaths);
+
+        $viewerCssPaths = $this->getOption('css_paths', 'viewer', $formConfig, $this->options, true);
+        $viewerCssCode = $this->retrieveCssPathToHtml($viewerCssPaths);
+
+        return $viewerJsCode . $jqueryJsCode. $viewerCssCode . $extensionsnHtml . $viewerJsScript;
     }
 }
