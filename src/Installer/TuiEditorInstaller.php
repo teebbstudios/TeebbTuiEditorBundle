@@ -7,6 +7,7 @@ namespace Teebb\TuiEditorBundle\Installer;
 use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Teebb\TuiEditorBundle\Exception\BadProxyUrlException;
+use Teebb\TuiEditorBundle\Config\TuiEditorConfigurationInterface;
 
 final class TuiEditorInstaller
 {
@@ -62,8 +63,6 @@ final class TuiEditorInstaller
      */
     private static $archive = 'https://github.com/%s/archive/%s.zip';
 
-    private $repository = 'teebbstudios/tui.editor-bundles';
-
     private $version;
 
     /**
@@ -71,8 +70,12 @@ final class TuiEditorInstaller
      */
     private $resolver;
 
+    /**
+     * @var TuiEditorConfigurationInterface
+     */
+    private $configuration;
 
-    public function __construct(array $options = [])
+    public function __construct(TuiEditorConfigurationInterface $configuration, array $options = [])
     {
         $this->resolver = (new OptionsResolver())
             ->setDefaults(array_merge([
@@ -86,6 +89,7 @@ final class TuiEditorInstaller
             ->setNormalizer('path', function (Options $options, $path) {
                 return rtrim($path, '/');
             });
+        $this->configuration = $configuration;
     }
 
     public function install(array $options = []): bool
@@ -106,7 +110,7 @@ final class TuiEditorInstaller
     private function clear(array $options): string
     {
 
-        if (!file_exists($options['path'].'/tui.editor-bundles/tui-editor/dist/tui-editor-Editor.js')) {
+        if (!file_exists($options['path'].'/tui.editor-bundles/js/toast-ui-editor-bundle.js')) {
             return self::CLEAR_DROP;
         }
 
@@ -119,36 +123,40 @@ final class TuiEditorInstaller
         }
 
         if (self::CLEAR_DROP === $options['clear']) {
-            $files = new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator($options['path'], \RecursiveDirectoryIterator::SKIP_DOTS),
-                \RecursiveIteratorIterator::CHILD_FIRST
-            );
-
-            $this->notify(self::NOTIFY_CLEAR_SIZE, iterator_count($files), $options['notifier']);
-
-            foreach ($files as $file) {
-                $filePath = $file->getRealPath();
-                $this->notify(self::NOTIFY_CLEAR_PROGRESS, $filePath, $options['notifier']);
-
-                if ($dir = $file->isDir()) {
-                    $success = @rmdir($filePath);
-                } else {
-                    $success = @unlink($filePath);
-                }
-
-                if (!$success) {
-                    throw $this->createException(sprintf(
-                        'Unable to remove the %s "%s".',
-                        $dir ? 'directory' : 'file',
-                        $filePath
-                    ));
-                }
-            }
+            $this->removeDirectory($options['path'], $options['notifier']);
 
             $this->notify(self::NOTIFY_CLEAR_COMPLETE, null, $options['notifier']);
         }
 
         return $options['clear'];
+    }
+
+    private function removeDirectory($path, $notifier) {
+        $files = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($path, \RecursiveDirectoryIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+
+        $this->notify(self::NOTIFY_CLEAR_SIZE, iterator_count($files), $notifier);
+
+        foreach ($files as $file) {
+            $filePath = $file->getRealPath();
+            $this->notify(self::NOTIFY_CLEAR_PROGRESS, $filePath, $notifier);
+
+            if ($dir = $file->isDir()) {
+                $success = @rmdir($filePath);
+            } else {
+                $success = @unlink($filePath);
+            }
+
+            if (!$success) {
+                throw $this->createException(sprintf(
+                    'Unable to remove the %s "%s".',
+                    $dir ? 'directory' : 'file',
+                    $filePath
+                ));
+            }
+        }
     }
 
     private function download(array $options): string
@@ -180,13 +188,13 @@ final class TuiEditorInstaller
 
         $this->notify(self::NOTIFY_GET_DOWNLOAD_URL, null, $options['notifier']);
 
-        $repoApiUrl = sprintf(self::$archiveApi, $this->repository);
+        $repoApiUrl = sprintf(self::$archiveApi, $this->configuration->getAssetRepository());
 
         $apiResponseJson = json_decode(file_get_contents($repoApiUrl, false, $this->createHttpGetContext()), true);
 
         $this->version = $apiResponseJson['tag_name'];
 
-        $downloadUrl = sprintf(self::$archive, $this->repository, $this->version);
+        $downloadUrl = sprintf(self::$archive, $this->configuration->getAssetRepository(), $this->version);
 
         $this->notify(self::NOTIFY_DOWNLOAD_URL, $downloadUrl, $options['notifier']);
 
@@ -275,15 +283,42 @@ final class TuiEditorInstaller
         $zip->close();
 
         $originExtractFolderName = $options['path'] . '/tui.editor-bundles-' . substr($this->version, 1);
+        $publicAssets = $options['path'] . '/tui.editor-bundles';
+        if (!is_dir($publicAssets) && !@mkdir($publicAssets, 0777, true)) {
+            throw $this->createException(sprintf('Unable to create the directory "%s".', $publicAssets));
+        }
 
-        rename($originExtractFolderName, $options['path'] . '/tui.editor-bundles');
-
+        $this->extractPublicFolder($originExtractFolderName.'/public', $publicAssets);
+        if (is_dir($originExtractFolderName)) {
+            $this->removeDirectory($originExtractFolderName, $options['notifier']);
+            rmdir($originExtractFolderName);
+        }
         $this->notify(self::NOTIFY_EXTRACT_COMPLETE, null, $options['notifier']);
 
         $this->notify(self::NOTIFY_CLEAR_ARCHIVE, $path, $options['notifier']);
 
         if (!@unlink($path)) {
             throw $this->createException(sprintf('Unable to remove the tui.editor-bundles ZIP archive "%s".', $path));
+        }
+    }
+
+    public function extractPublicFolder($fromPath, $toPath)
+    {
+        $files = scandir($fromPath);
+        $source = $fromPath."/";
+        $destination = $toPath."/";
+        foreach ($files as $file) {
+            if (in_array($file, array(".",".."))) continue;
+            if (is_dir($source.$file)) {
+                if (!is_dir($destination.$file) && !@mkdir($destination.$file, 0777, true)) {
+                    throw $this->createException(sprintf('Unable to create the directory "%s".', $destination.$file));
+                }
+                $this->extractPublicFolder($source.$file, $destination.$file);
+            } else {
+                if (copy($source.$file, $destination.$file)) {
+                    // copied successfully
+                }
+            }
         }
     }
 
@@ -303,9 +338,7 @@ final class TuiEditorInstaller
         if (!@copy($from, $to)) {
             throw $this->createException(sprintf('Unable to extract the file "%s" to "%s".', $file, $to));
         }
-
     }
-
 
     private function notify(string $type, $data = null, callable $notifier = null)
     {
@@ -324,6 +357,4 @@ final class TuiEditorInstaller
 
         return new \RuntimeException($message);
     }
-
-
 }

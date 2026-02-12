@@ -26,7 +26,7 @@ class TuiEditorDownloadCommand extends Command
         $this->installer = $installer;
     }
 
-    protected function configure()
+    protected function configure(): void
     {
         $this
             ->setDescription('Download the lastest tui.editor with all the required libraries.')
